@@ -9,24 +9,26 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* Monochrome Studio Palette (taste-skill dark neutral + semantic verdicts only) */
-      --bg: #0a0c10;
-      --surface: #12161d;
-      --surface-2: #181d26;
-      --ink: #f3f5f8;
-      --muted: #8a94a6;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-strong: rgba(255, 255, 255, 0.16);
+      /* Deep Midnight Teal & Cyan Studio Palette (lively, high-contrast, zero violet) */
+      --bg: #070b12;
+      --surface: #0f1622;
+      --surface-2: #162032;
+      --ink: #f1f5f9;
+      --muted: #8ca0b8;
+      --line: rgba(148, 163, 184, 0.12);
+      --line-strong: rgba(56, 189, 248, 0.28);
 
-      /* Primary action: crisp high-contrast studio white */
-      --action: #f3f5f8;
-      --action-ink: #0a0c10;
+      /* Lively Cyan-Teal Primary Accent */
+      --accent: #14b8a6;
+      --accent-2: #0ea5e9;
+      --action: linear-gradient(135deg, #2dd4bf 0%, #0ea5e9 100%);
+      --action-ink: #041014;
 
-      /* Semantic verdict colors only */
+      /* Semantic verdict colors */
       --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.14);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.15);
+      --green-soft: rgba(34, 197, 94, 0.16);
+      --red: #fb7185;
+      --red-soft: rgba(251, 113, 133, 0.16);
       --amber: #f59e0b;
 
       /* Typography */
@@ -40,7 +42,7 @@
       --gut: clamp(20px, 4vw, 56px);
       --container: 1480px;
 
-      /* Motion tokens (taste-skill) */
+      /* Motion tokens */
       --ease: cubic-bezier(.2, .8, .2, 1);
       --ease-enter: cubic-bezier(.22, 1, .36, 1);
     }
@@ -51,7 +53,11 @@
     html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 45% at 15% -5%, rgba(20, 184, 166, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 88% 5%, rgba(14, 165, 233, 0.12), transparent 55%);
+      background-attachment: fixed;
       color: var(--ink);
       font: 400 16px/1.55 var(--font-sans);
       -webkit-font-smoothing: antialiased;
@@ -101,16 +107,23 @@
       font-weight: 700;
       font-size: 18px;
       letter-spacing: -0.03em;
+      background: linear-gradient(90deg, #f8fafc 0%, #5eead4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
     }
     .status-dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 99px;
       background: var(--muted);
       display: inline-block;
       transition: background 200ms var(--ease);
     }
-    .status-dot.online { background: var(--green); box-shadow: 0 0 10px rgba(34, 197, 94, 0.5); }
+    .status-dot.online { background: var(--green); animation: pulseDot 2.4s infinite; }
     .status-dot.offline { background: var(--red); }
 
     /* Sliding Segmented Switch (CNN vs Traditional) */
@@ -130,8 +143,9 @@
       bottom: 4px;
       left: 4px;
       width: calc(50% - 4px);
-      background: var(--ink);
+      background: var(--action);
       border-radius: 999px;
+      box-shadow: 0 2px 12px rgba(20, 184, 166, 0.35);
       transition: transform 240ms var(--ease);
       pointer-events: none;
     }
@@ -178,6 +192,7 @@
     .btn-primary {
       background: var(--action);
       color: var(--action-ink);
+      box-shadow: 0 4px 18px rgba(20, 184, 166, 0.25);
     }
     .btn-ghost {
       background: var(--surface);
@@ -185,12 +200,13 @@
       border-color: var(--line);
     }
     .btn-ghost.is-open {
-      border-color: var(--line-strong);
+      border-color: var(--accent);
       background: var(--surface-2);
+      color: #5eead4;
     }
     @media (hover: hover) and (pointer: fine) {
       .btn:not(:disabled):hover { transform: translateY(-1px); }
-      .btn-primary:not(:disabled):hover { background: #ffffff; }
+      .btn-primary:not(:disabled):hover { box-shadow: 0 6px 24px rgba(14, 165, 233, 0.4); filter: brightness(1.06); }
       .btn-ghost:not(:disabled):hover { border-color: var(--line-strong); background: var(--surface-2); }
     }
     .btn:not(:disabled):active {
@@ -411,10 +427,18 @@
       gap: 16px;
     }
     .stat-card {
-      background: var(--surface);
+      background: linear-gradient(180deg, rgba(22, 32, 50, 0.9), var(--surface));
       border: 1px solid var(--line);
+      border-top: 2px solid rgba(45, 212, 191, 0.45);
       border-radius: var(--r-md);
       padding: 20px 24px;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease);
+    }
+    .stat-card:nth-child(2) { border-top-color: rgba(34, 197, 94, 0.7); }
+    .stat-card:nth-child(3) { border-top-color: rgba(251, 113, 133, 0.7); }
+    .stat-card:nth-child(4) { border-top-color: rgba(14, 165, 233, 0.7); }
+    @media (hover: hover) and (pointer: fine) {
+      .stat-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
     }
     .stat-label {
       font-size: 14px;
@@ -429,6 +453,7 @@
       line-height: 1.1;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
     }
     .stat-value.green { color: var(--green); }
     .stat-value.red { color: var(--red); }
@@ -455,8 +480,15 @@
     .rider-card {
       background: var(--surface);
       border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
       border-radius: var(--r-lg);
       overflow: hidden;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+    .rider-card.is-hel { border-left-color: var(--green); }
+    .rider-card.is-noh { border-left-color: var(--red); }
+    @media (hover: hover) and (pointer: fine) {
+      .rider-card:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
     }
     .rider-top {
       padding: 16px 22px;
@@ -997,7 +1029,7 @@
       for (const rr of hc.riders) {
         const isHel = rr.pred_cls === 1;
         const card = document.createElement('article');
-        card.className = 'rider-card';
+        card.className = 'rider-card ' + (isHel ? 'is-hel' : 'is-noh');
 
         const top = document.createElement('div');
         top.className = 'rider-top';
