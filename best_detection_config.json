@@ -1,0 +1,19 @@
+{
+    "model": "yolo26s.pt",
+    "phuong_phap": "Optimized Confidence + Overlap",
+    "tien_xu_ly": "Gamma",
+    "gamma": 0.6,
+    "imgsz": 960,
+    "conf_cache": 0.05,
+    "conf_nguoi": 0.4,
+    "conf_xe": 0.2,
+    "nguong_ngang": 0.7,
+    "nguong_doc": 0.25,
+    "nms_iou": 0.45,
+    "iou_danh_gia": 0.5,
+    "validation_precision": 0.7178243547548935,
+    "validation_recall": 0.7021348695357505,
+    "validation_f1": 0.7098929336188436,
+    "validation_mean_iou": 0.8097250414465633,
+    "baseline_cache_khop": true
+}

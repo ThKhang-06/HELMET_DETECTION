@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HELMET//VISION — Phát hiện & Phân loại Mũ bảo hiểm</title>
+  <style>
+    :root {
+      --bg: #070d12;
+      --panel: #0d171f;
+      --panel-2: #12212b;
+      --border: #254048;
+      --accent: #20d9c3;
+      --accent-dim: rgba(32, 217, 195, 0.14);
+      --text: #e3f2f3;
+      --muted: #91abb3;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #ff4d4f;
+      --red-bg: rgba(255, 77, 79, 0.15);
+      --yellow: #facc15;
+      --cyan: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background-image:
+        linear-gradient(#14252d55 1px, transparent 1px),
+        linear-gradient(90deg, #14252d55 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    header, main {
+      max-width: 1620px;
+      margin: auto;
+      padding: 20px 24px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    h1, h2, h3, p { margin: 0 0 10px; }
+    h1 { font-size: 26px; color: var(--accent); letter-spacing: 0.5px; margin-bottom: 4px; }
+    h2 { font-size: 18px; color: #f0fbfb; letter-spacing: 0.2px; }
+    small, .muted { color: var(--muted); }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 18px;
+      margin-bottom: 16px;
+      border-radius: 6px;
+    }
+
+    /* Pipeline Top Steps */
+    .pipe {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .pipe-step {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 4px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .pipe-step.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(32, 217, 195, 0.08), var(--panel-2));
+    }
+    .pipe-step .step-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+    }
+    .pipe-step .step-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+    .pipe-step .step-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Model Switcher */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .mode-card {
+      text-align: left;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mode-card:hover:not(:disabled) {
+      border-color: #3d6b75;
+    }
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(32, 217, 195, 0.14), rgba(18, 33, 43, 0.95));
+      box-shadow: 0 0 0 1px rgba(32, 217, 195, 0.25);
+    }
+    .mode-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .mode-card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .mode-badge {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: rgba(32, 217, 195, 0.18);
+      color: var(--accent);
+      border: 1px solid rgba(32, 217, 195, 0.4);
+      white-space: nowrap;
+    }
+    .mode-badge.warn {
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--yellow);
+      border-color: rgba(250, 204, 21, 0.4);
+    }
+    .mode-card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* Controls & Upload */
+    .upload-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid #1d333b;
+    }
+    input[type="file"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+    button {
+      font: inherit;
+      background: var(--accent);
+      color: #061014;
+      border: 0;
+      padding: 10px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    button.secondary.active-toggle {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Hero Overview Workspace */
+    .hero-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .hero-screen {
+      width: 100%;
+      min-height: 380px;
+      max-height: 82vh;
+      background: #050a0e;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .hero-screen canvas {
+      max-width: 100%;
+      max-height: 80vh;
+      width: auto;
+      height: auto;
+      display: block;
+    }
+    .hero-placeholder {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .layer-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #1b3138;
+      font-size: 14px;
+    }
+    .layer-toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      margin: 0;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Metrics Grid */
+    .metrics {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .metric-box {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 4px;
+    }
+    .metric-box strong {
+      display: block;
+      margin-top: 4px;
+      font: 700 26px/1.1 ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--accent);
+    }
+    .metric-box strong.hel-col { color: var(--green); }
+    .metric-box strong.noh-col { color: var(--red); }
+
+    /* Notice Banner */
+    .notice-banner {
+      padding: 12px 16px;
+      border-radius: 5px;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.1);
+      color: #fde68a;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    /* CNN Architecture Flow Header */
+    .arch-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      background: #081117;
+      border: 1px solid #1f3942;
+      border-radius: 5px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+      color: #bfe6e8;
+    }
+    .arch-chip {
+      padding: 4px 8px;
+      background: var(--panel-2);
+      border: 1px solid #2b4e57;
+      border-radius: 4px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .arch-chip.branch-cnn { border-color: #38bdf8; color: #bae6fd; }
+    .arch-chip.branch-hog { border-color: #fb923c; color: #fed7aa; }
+    .arch-chip.branch-mlp { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+    /* Rider Pipeline Cards */
+    .rider-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .rider-card {
+      border: 1px solid var(--border);
+      background: #0a131a;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .rider-card.is-helmet { border-left: 4px solid var(--green); }
+    .rider-card.is-nohelmet { border-left: 4px solid var(--red); }
+
+    .rider-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .rider-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .rider-id-pill {
+      font-family: ui-monospace, Consolas, monospace;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: #070d12;
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .verdict-pill {
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
+    .verdict-pill.hel {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .verdict-pill.noh {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid rgba(255, 77, 79, 0.45);
+    }
+    .rider-meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .meta-tag {
+      background: #091218;
+      border: 1px solid #213a42;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* 9-column Stage Strip per Rider */
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(145px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+    .stage-box {
+      background: var(--panel);
+      border: 1px solid #213a42;
+      border-radius: 5px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .stage-box:hover {
+      border-color: var(--accent);
+    }
+    .stage-box-head {
+      margin-bottom: 6px;
+    }
+    .stage-idx {
+      font-size: 10.5px;
+      font-family: ui-monospace, Consolas, monospace;
+      color: var(--accent);
+      text-transform: uppercase;
+      display: block;
+    }
+    .stage-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #eef9fa;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+    .stage-img-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #05090d;
+      border: 1px solid #1b3037;
+      border-radius: 4px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      cursor: zoom-in;
+    }
+    .stage-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .stage-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.3;
+      min-height: 28px;
+    }
+
+    /* Step 8 MLP Fusion Result Box */
+    .fusion-box {
+      background: linear-gradient(180deg, #102029, #091319);
+      border: 1px solid #2e5560;
+      justify-content: flex-start;
+    }
+    .fusion-verdict {
+      margin: 6px 0 8px;
+      padding: 8px;
+      border-radius: 4px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+    }
+    .fusion-verdict.hel {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+    }
+    .fusion-verdict.noh {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid rgba(255, 77, 79, 0.5);
+    }
+    .prob-row {
+      margin-bottom: 7px;
+      font-size: 11.5px;
+    }
+    .prob-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .prob-track {
+      height: 7px;
+      background: #060b0f;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #1f363e;
+      position: relative;
+    }
+    .prob-fill-hel { height: 100%; background: var(--green); }
+    .prob-fill-noh { height: 100%; background: var(--red); }
+    .fusion-detail {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px dashed #24414a;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Params & Table */
+    .params-wrap label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 16px 6px 0;
+      font-size: 14px;
+    }
+    input[type="number"] {
+      width: 84px;
+      background: var(--bg);
+      color: white;
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 4px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: #0a1319; }
+    pre {
+      white-space: pre-wrap;
+      color: var(--muted);
+      margin: 0;
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 8, 12, 0.88);
+      display: none;
+      place-items: center;
+      z-index: 999;
+      padding: 24px;
+    }
+    .lightbox.open { display: grid; }
+    .lightbox-inner {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px;
+      max-width: 92vw;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .lightbox-inner img {
+      max-width: 85vw;
+      max-height: 76vh;
+      image-rendering: auto;
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 1024px) {
+      .pipe { grid-template-columns: 1fr 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .mode-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .pipe, .metrics { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>HELMET//VISION</h1>
+      <small>TRẠM PHÂN TÍCH THỊ GIÁC MÁY TÍNH · PHÁT HIỆN NGƯỜI ĐI XE MÁY & PHÂN LOẠI MŨ BẢO HIỂM (CS231 · UIT)</small>
+    </div>
+    <span id="health">Đang kiểm tra máy chủ...</span>
+  </header>
+
+  <main>
+    <!-- Kiến trúc Pipeline tổng thể động theo chế độ -->
+    <section class="pipe" id="pipeBanner"></section>
+
+    <!-- 01: Chuyển đổi Model & Nhập ảnh -->
+    <section>
+      <h2>01 / Chọn nhánh mô hình & Nhập ảnh</h2>
+      <div class="mode-grid">
+        <button type="button" class="mode-card selected" id="modeCnn">
+          <div class="mode-card-head">
+            <span class="mode-card-title">Nhánh 2 · Học sâu CNN (VGG16_BN Hệ thống)</span>
+            <span class="mode-badge" id="cnnBadge">Đang kiểm tra...</span>
+          </div>
+          <span class="mode-card-desc">
+            YOLOv8n-pose 3-Tier SquareHeadROI → Đo sáng Env (+50% & Top 30%) + Scene-Aware CLAHE + Unsharp → VGG16_BN (100% Freeze) + Bottleneck 192 + Upper-Dome 7×7 + HOG 96D → MLP (480→192→64→2) + TTA
+          </span>
+        </button>
+
+        <button type="button" class="mode-card" id="modeTrad">
+          <div class="mode-card-head">
+            <span class="mode-card-title">Nhánh 1 · Truyền thống (HOG + HSV + SVM)</span>
+            <span class="mode-badge warn" id="tradBadge">Chờ tích hợp SVM</span>
+          </div>
+          <span class="mode-card-desc">
+            Phần truyền thống của thành viên cùng nhóm: Hiệu chỉnh Gamma + YOLO26s ghép Người–Xe → Cắt vùng đầu 35% (64×64) → Trích xuất đặc trưng HOG + Lược đồ màu HSV → Phân lớp SVM
+          </span>
+        </button>
+      </div>
+
+      <div class="upload-bar">
+        <input id="file" type="file" accept="image/png,image/jpeg,image/webp">
+        <button id="run" disabled>Bắt đầu phân tích</button>
+        <button id="download" class="secondary" disabled>Tải ảnh kết quả</button>
+        <span id="status" class="muted"></span>
+      </div>
+    </section>
+
+    <!-- 02: Không gian phân tích tổng quan TO -->
+    <section>
+      <div class="hero-toolbar">
+        <div>
+          <h2 style="margin-bottom:2px">02 / Kết quả tổng quan toàn khung hình</h2>
+          <small class="muted" id="heroSub">Chọn một bức ảnh giao thông và nhấn "Bắt đầu phân tích"</small>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="btnViewResult" class="secondary active-toggle" disabled>Ảnh kết quả phân tích</button>
+          <button type="button" id="btnViewOrig" class="secondary" disabled>Xem ảnh gốc</button>
+        </div>
+      </div>
+
+      <div id="tradNotice" class="notice-banner"></div>
+
+      <div class="hero-screen" id="heroScreen">
+        <div class="hero-placeholder" id="heroPlaceholder">
+          Chưa có ảnh đầu vào · Hỗ trợ PNG / JPEG tối đa 20 MB
+        </div>
+        <canvas id="heroCanvas" style="display:none"></canvas>
+      </div>
+
+      <div class="layer-toggles">
+        <label><input type="checkbox" id="showR" checked> <span class="legend-dot" style="background:#22c55e"></span><span class="legend-dot" style="background:#ff4d4f"></span> Người đi xe máy (Đội mũ / Không mũ)</label>
+        <label id="wrapShowPose"><input type="checkbox" id="showPose" checked> <span class="legend-dot" style="background:#facc15"></span> Pose HeadROI (Vàng)</label>
+        <label id="wrapShowDef"><input type="checkbox" id="showDef"> <span class="legend-dot" style="background:#22d3ee"></span> Default HeadROI (Cyan)</label>
+        <label><input type="checkbox" id="showM"> <span class="legend-dot" style="background:#4fa9ff"></span> Xe máy</label>
+        <label><input type="checkbox" id="showP"> <span class="legend-dot" style="background:#a0a0a0"></span> Người đi bộ / chưa ghép</label>
+      </div>
+    </section>
+
+    <!-- Thống kê nhanh -->
+    <section class="metrics">
+      <div class="metric-box">Người đi xe máy<strong id="mRiders">--</strong></div>
+      <div class="metric-box">Đội mũ (Helmet)<strong id="mHelmet" class="hel-col">--</strong></div>
+      <div class="metric-box">Không mũ (Vi phạm)<strong id="mNoHelmet" class="noh-col">--</strong></div>
+      <div class="metric-box">Tổng người / Xe máy<strong id="mPM">--</strong></div>
+      <div class="metric-box">Thời gian xử lý (ms)<strong id="mTime">--</strong><small class="muted" id="mTimeSub"></small></div>
+    </section>
+
+    <!-- 03: Chuỗi ảnh xử lý chi tiết theo đúng kiến trúc CNN -->
+    <section id="cnnStagesSection" style="display:none">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:10px;">
+        <div>
+          <h2 style="margin-bottom:4px">03 / Chuỗi xử lý từng bước theo kiến trúc FrozenBackboneMLP</h2>
+          <small class="muted">Sắp xếp đúng trình tự luồng dữ liệu thực tế trong <code>cs231-pp2cs-2-final.ipynb</code> &amp; <code>VGG16_HELMET_DETECT.pth</code> (nhấn vào từng ảnh con để phóng to)</small>
+        </div>
+        <div id="envFrameBadge" class="meta-tag" style="font-size:12.5px; padding:5px 10px;"></div>
+      </div>
+
+      <div class="arch-flow">
+        <span class="arch-chip">00 Zoom Rider</span> →
+        <span class="arch-chip">01 Default ROI</span> →
+        <span class="arch-chip">02 YOLOv8n-pose 3-Tier ROI</span> →
+        <span class="arch-chip">03 Env Light (+50% &amp; Top 30%)</span> →
+        <span class="arch-chip">04 Scene CLAHE + 224×224 + Unsharp</span> →
+        <span class="arch-chip branch-cnn">05 VGG16_BN Freeze + Conv1×1 (GAP 192D)</span> +
+        <span class="arch-chip branch-cnn">06 Upper-Dome 7×7 (Dome 192D)</span> +
+        <span class="arch-chip branch-hog">07 HOG 64×64 (1764D → 96D)</span> →
+        <span class="arch-chip branch-mlp">08 Concat 480D → MLP(192→64→2) + TTA + Prior Shift</span>
+      </div>
+
+      <div id="riderPipelines" class="rider-list"></div>
+    </section>
+
+    <!-- 04: Thông số mô hình -->
+    <section>
+      <h2>04 / Thông số mô hình</h2>
+      <p id="fixedInfo" class="muted"></p>
+      <div id="params" class="params-wrap"></div>
+      <div style="margin-top:8px">
+        <button id="reset" type="button" class="secondary">Khôi phục mặc định</button>
+      </div>
+    </section>
+
+    <!-- 05: Bảng danh sách người đi xe máy -->
+    <section>
+      <h2>05 / Bảng chi tiết người đi xe máy</h2>
+      <div style="overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã Rider</th>
+              <th>Xe ghép</th>
+              <th>Độ tin cậy Rider</th>
+              <th>Tọa độ Rider (xyxy)</th>
+              <th>Tầng Pose / Cảnh sáng</th>
+              <th>P(Helmet) / P(NoHelmet)</th>
+              <th>Kết luận Mũ bảo hiểm</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06: Nhật ký hệ thống -->
+    <section>
+      <h2>06 / Nhật ký hệ thống</h2>
+      <pre id="log"></pre>
+    </section>
+  </main>
+
+  <!-- Lightbox phóng to ảnh từng bước -->
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-inner" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" alt="Preview">
+      <div id="lightboxCap" style="font-weight:600; text-align:center;"></div>
+      <button type="button" class="secondary" onclick="closeLightbox()">Đóng</button>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    let cfg = null;
+    let img = null;
+    let result = null;
+    let ready = false;
+    let busy = false;
+    let rev = 0;
+    let currentMode = 'cnn'; // 'cnn' | 'traditional'
+    let viewOriginal = false;
+
+    const paramDefs = {
+      conf_nguoi: { label: 'Độ tin cậy người', step: '0.01' },
+      conf_xe: { label: 'Độ tin cậy xe', step: '0.01' },
+      nguong_ngang: { label: 'Giao ngang', step: '0.01' },
+      nguong_doc: { label: 'Giao dọc', step: '0.01' },
+      tau_nohelmet: { label: 'Ngưỡng NoHelmet (τ CNN)', step: '0.01', cnnOnly: true }
+    };
+
+    function log(msg) {
+      $('log').textContent += new Date().toLocaleTimeString('vi-VN') + ' | ' + msg + '\n';
+      $('log').scrollTop = $('log').scrollHeight;
+    }
+
+    function renderPipeBanner() {
+      const steps = currentMode === 'cnn'
+        ? [
+            ['01 / Phát hiện Người – Xe', 'Gamma (0.6) + YOLO26s', 'Phát hiện Person & Motorcycle, ghép không gian ngang/dọc'],
+            ['02 / Định vị Đầu 3 Tầng', 'YOLOv8n-pose SquareHeadROI', 'T1: HeadKP (0..4) → T2: Shoulder (5,6) → T3: Fallback tâm hộp'],
+            ['03 / Ánh sáng & Làm nét', 'Env (+50% & Top 30%) + Unsharp', 'Phân cảnh LAB, khử ám màu + CLAHE có điều kiện, Resize 224×224'],
+            ['04 / Đa nhánh CNN + HOG', 'VGG16_BN Freeze + Dome + HOG → MLP', 'GAP(192D) ⊕ Dome(192D) ⊕ HOG(96D) = 480D → MLP + TTA + Prior Calib']
+          ]
+        : [
+            ['01 / Tiền xử lý Ảnh', 'Hiệu chỉnh Gamma', 'Tăng chi tiết vùng tối toàn khung hình trước khi phát hiện'],
+            ['02 / Phát hiện Người – Xe', 'YOLO26s & Liên kết không gian', 'Lọc ngưỡng độ tin cậy và ghép cặp Người đi xe máy'],
+            ['03 / Tách Vùng đầu Tĩnh', 'Top 35% ROI (64×64)', 'Cắt vùng đầu theo tỷ lệ hình học cố định phía trên khung người'],
+            ['04 / Phân lớp Truyền thống', 'Đặc trưng HOG + HSV → SVM', 'Nhánh truyền thống của bạn cùng nhóm (tự động nhận file .joblib)']
+          ];
+
+      $('pipeBanner').innerHTML = steps.map(([num, title, desc], idx) => `
+        <div class="pipe-step ${currentMode === 'cnn' || idx < 2 ? 'active' : ''}">
+          <div class="step-num">${num}</div>
+          <div class="step-title">${title}</div>
+          <div class="step-desc">${desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateModeUI() {
+      $('modeCnn').classList.toggle('selected', currentMode === 'cnn');
+      $('modeTrad').classList.toggle('selected', currentMode === 'traditional');
+      $('wrapShowPose').style.display = currentMode === 'cnn' ? 'inline-flex' : 'none';
+      $('wrapShowDef').style.display = currentMode === 'cnn' ? 'inline-flex' : 'none';
+      const tauWrap = document.getElementById('wrap_tau_nohelmet');
+      if (tauWrap) tauWrap.style.display = currentMode === 'cnn' ? 'inline-flex' : 'none';
+      renderPipeBanner();
+      updateFixedInfo();
+    }
+
+    function setMode(m) {
+      if (busy || currentMode === m) return;
+      currentMode = m;
+      updateModeUI();
+      log('Chuyển sang nhánh mô hình: ' + (m === 'cnn' ? 'Học sâu CNN (VGG16_BN Hệ thống)' : 'Truyền thống (HOG + HSV + SVM)'));
+      if (img && ready) {
+        runAnalysis();
+      }
+    }
+
+    function updateFixedInfo() {
+      if (!cfg) return;
+      const cnnMeta = cfg.classifiers && cfg.classifiers.cnn;
+      if (currentMode === 'cnn' && cnnMeta && !cnnMeta.error) {
+        $('fixedInfo').textContent =
+          `Stage 1: YOLO26s (${cfg.imgsz}px, Gamma ${cfg.gamma}, IoU ${cfg.nms_iou})  |  ` +
+          `Stage 2: ${cnnMeta.model_file} · Backbone ${cnnMeta.backbone.toUpperCase()} (100% Freeze) · ` +
+          `Pose ${cnnMeta.pose_model} · Fusion ${cnnMeta.fusion_dim}D → MLP(${cnnMeta.mlp_dims.join('→')}) · ` +
+          `TTA=${cnnMeta.use_tta} · PriorShift=${cnnMeta.prior_logit_shift}`;
+      } else {
+        $('fixedInfo').textContent =
+          `Stage 1: YOLO26s | Kích thước ${cfg.imgsz} | Gamma ${cfg.gamma} | NMS IoU ${cfg.nms_iou}  |  ` +
+          `Stage 2: Nhánh Truyền thống (HOG + HSV + SVM)`;
+      }
+    }
+
+    function controls() {
+      $('run').disabled = !ready || !img || busy;
+      $('download').disabled = !img || busy;
+      $('file').disabled = busy;
+      $('modeCnn').disabled = busy;
+      $('modeTrad').disabled = busy;
+      $('btnViewResult').disabled = !img;
+      $('btnViewOrig').disabled = !img;
+    }
+
+    function defaults() {
+      if (!cfg) return;
+      for (const k in paramDefs) {
+        const el = $(k);
+        if (el) el.value = cfg[k] !== undefined ? cfg[k] : 0.38;
+      }
+    }
+
+    async function init() {
+      renderPipeBanner();
+      try {
+        const [hRes, cRes] = await Promise.all([fetch('/health'), fetch('/config')]);
+        if (!hRes.ok) throw Error('Máy chủ không phản hồi');
+        if (!cRes.ok) throw Error('Không đọc được cấu hình');
+        const hData = await hRes.json();
+        cfg = await cRes.json();
+
+        $('health').textContent = '● Máy chủ sẵn sàng (' + (cfg.classifiers?.cnn?.device?.toUpperCase() || 'CPU') + ')';
+        $('health').style.color = '#20d9c3';
+
+        if (hData.cnn_weights_present && cfg.classifiers?.cnn && !cfg.classifiers.cnn.error) {
+          $('cnnBadge').textContent = `Đã nạp · τ=${cfg.tau_nohelmet}`;
+        } else {
+          $('cnnBadge').textContent = 'Lỗi trọng số CNN';
+          $('cnnBadge').classList.add('warn');
+        }
+
+        if (hData.traditional_available) {
+          $('tradBadge').textContent = 'Đã nạp SVM';
+          $('tradBadge').classList.remove('warn');
+        } else {
+          $('tradBadge').textContent = 'Chờ file SVM (.joblib)';
+        }
+
+        $('params').replaceChildren();
+        for (const k in paramDefs) {
+          const def = paramDefs[k];
+          const lbl = document.createElement('label');
+          lbl.id = 'wrap_' + k;
+          lbl.textContent = def.label + ' ';
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.step = def.step;
+          inp.min = k === 'tau_nohelmet' ? 0.05 : (k.startsWith('conf') ? cfg.conf_cache : 0);
+          inp.max = k === 'tau_nohelmet' ? 0.95 : 1;
+          inp.id = k;
+          lbl.append(inp);
+          $('params').append(lbl);
+        }
+
+        defaults();
+        updateModeUI();
+        ready = true;
+        log('Đã kết nối máy chủ và nạp cấu hình YOLO26s + VGG16_HELMET_DETECT.pth');
+        controls();
+      } catch (e) {
+        $('health').textContent = '✕ Mất kết nối máy chủ';
+        $('health').style.color = '#ff4d4f';
+        log('Lỗi khởi tạo: ' + e.message);
+      }
+    }
+
+    function drawHeroCanvas() {
+      const canvas = $('heroCanvas');
+      if (!img) {
+        canvas.style.display = 'none';
+        $('heroPlaceholder').style.display = 'block';
+        return;
+      }
+      $('heroPlaceholder').style.display = 'none';
+      canvas.style.display = 'block';
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      if (viewOriginal || !result) return;
+
+      const fontSize = Math.max(14, Math.round(img.naturalWidth / 85));
+      const lineW = Math.max(2, Math.round(fontSize / 6.5));
+      ctx.font = `bold ${fontSize}px ui-monospace, Consolas, monospace`;
+
+      function drawLabeledBox(bbox, color, text) {
+        const [x1, y1, x2, y2] = bbox;
+        ctx.lineWidth = lineW;
+        ctx.strokeStyle = color;
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+        if (!text) return;
+        const padX = 6, padY = 4;
+        const tw = ctx.measureText(text).width + padX * 2;
+        const th = fontSize + padY * 2;
+        const ty = Math.max(th, y1);
+        ctx.fillStyle = color;
+        ctx.fillRect(x1, ty - th, tw, th);
+        ctx.fillStyle = '#061014';
+        ctx.fillText(text, x1 + padX, ty - padY - 2);
+      }
+
+      if ($('showM').checked) {
+        result.motorcycles.forEach(m => drawLabeledBox(m.bbox, '#4fa9ff', `${m.id} ${m.confidence.toFixed(2)}`));
+      }
+
+      if ($('showP').checked) {
+        result.persons
+          .filter(p => !result.riders.some(r => r.person_id === p.id))
+          .forEach(p => drawLabeledBox(p.bbox, '#a0a0a0', `${p.id} ${p.confidence.toFixed(2)}`));
+      }
+
+      if ($('showR').checked) {
+        result.riders.forEach((r, idx) => {
+          let color = '#20d9c3';
+          let label = `${r.id} ${r.confidence.toFixed(2)}`;
+          if (r.helmet_label !== undefined) {
+            const isHel = r.helmet_pred_cls === 1;
+            color = isHel ? '#22c55e' : '#ff4d4f';
+            label = `${r.helmet_label} ${(r.helmet_conf * 100).toFixed(0)}%`;
+          }
+          drawLabeledBox(r.bbox, color, label);
+
+          // Vẽ Default HeadROI (Cyan) và Pose HeadROI (Vàng)
+          if (currentMode === 'cnn') {
+            if ($('showDef').checked && r.def_head_bbox) {
+              const [dx1, dy1, dx2, dy2] = r.def_head_bbox;
+              const cx1 = Math.max(0, dx1), cy1 = Math.max(0, dy1);
+              const cx2 = Math.min(img.naturalWidth, dx2), cy2 = Math.min(img.naturalHeight, dy2);
+              ctx.save();
+              ctx.lineWidth = Math.max(1.5, lineW - 1);
+              ctx.setLineDash([6, 4]);
+              ctx.strokeStyle = '#22d3ee';
+              ctx.strokeRect(cx1, cy1, cx2 - cx1, cy2 - cy1);
+              ctx.restore();
+            }
+            if ($('showPose').checked && r.pose_head_bbox) {
+              const [px1, py1, px2, py2] = r.pose_head_bbox;
+              const cx1 = Math.max(0, px1), cy1 = Math.max(0, py1);
+              const cx2 = Math.min(img.naturalWidth, px2), cy2 = Math.min(img.naturalHeight, py2);
+              ctx.lineWidth = Math.max(2, lineW);
+              ctx.strokeStyle = '#facc15';
+              ctx.strokeRect(cx1, cy1, cx2 - cx1, cy2 - cy1);
+            }
+          }
+        });
+      }
+    }
+
+    function openLightbox(src, caption) {
+      $('lightboxImg').src = src;
+      $('lightboxCap').textContent = caption;
+      $('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      $('lightbox').classList.remove('open');
+    }
+    $('lightbox').onclick = closeLightbox;
+
+    function renderCNNStageCards(hc) {
+      const sec = $('cnnStagesSection');
+      const container = $('riderPipelines');
+      container.replaceChildren();
+
+      if (!hc || hc.mode !== 'cnn' || !hc.available) {
+        sec.style.display = 'none';
+        return;
+      }
+
+      sec.style.display = 'block';
+      $('envFrameBadge').textContent =
+        `Đỉnh khung hình (Top 30%): median=${hc.top_frame_median} · Nền tối=${hc.top_frame_dark ? 'Có' : 'Không'} · Ngưỡng τ(NoHelmet)=${hc.tau_nohelmet.toFixed(2)}`;
+
+      if (!hc.riders || hc.riders.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'muted';
+        empty.style.padding = '16px 4px';
+        empty.textContent = 'Không phát hiện người đi xe máy nào vượt ngưỡng ghép cặp trong ảnh này.';
+        container.append(empty);
+        return;
+      }
+
+      for (const rr of hc.riders) {
+        const isHel = rr.pred_cls === 1;
+        const card = document.createElement('div');
+        card.className = 'rider-card ' + (isHel ? 'is-helmet' : 'is-nohelmet');
+
+        const header = document.createElement('div');
+        header.className = 'rider-card-header';
+        header.innerHTML = `
+          <div class="rider-title-group">
+            <span class="rider-id-pill">#${rr.index} · ${rr.rider_id} (Xe ${rr.motorcycle_id})</span>
+            <span class="verdict-pill ${isHel ? 'hel' : 'noh'}">
+              ${isHel ? '✓ HELMET (ĐỘI MŨ)' : '✕ NO HELMET (KHÔNG MŨ)'} · ${(rr.confidence * 100).toFixed(1)}%
+            </span>
+          </div>
+          <div class="rider-meta-tags">
+            <span class="meta-tag">Pose: <b>${rr.pose_tier}</b> (dx=${rr.dx_shift >= 0 ? '+' : ''}${rr.dx_shift.toFixed(1)}px)</span>
+            <span class="meta-tag">HeadROI: <b>${rr.side_px}×${rr.side_px}px</b></span>
+            <span class="meta-tag">Cảnh sáng: <b>${rr.scene}</b> (enh=${rr.enhanced ? 'Bật' : 'Tắt'})</span>
+          </div>
+        `;
+        card.append(header);
+
+        const strip = document.createElement('div');
+        strip.className = 'stage-strip';
+
+        for (const st of rr.steps) {
+          const box = document.createElement('div');
+          box.className = 'stage-box';
+          box.innerHTML = `
+            <div class="stage-box-head">
+              <span class="stage-idx">Bước ${st.step}</span>
+              <div class="stage-name">${st.title}</div>
+            </div>
+            <div class="stage-img-wrap" title="Nhấn để phóng to">
+              <img src="${st.image}" alt="${st.title}">
+            </div>
+            <div class="stage-sub">${st.subtitle}</div>
+          `;
+          box.querySelector('.stage-img-wrap').onclick = () =>
+            openLightbox(st.image, `#${rr.index} ${rr.rider_id} — ${st.title} (${st.subtitle})`);
+          strip.append(box);
+        }
+
+        // Bước 08: Hợp nhất 480D -> MLP (192->64->2) + TTA + Prior Shift
+        const fusion = document.createElement('div');
+        fusion.className = 'stage-box fusion-box';
+        const pHelPct = (rr.p_helmet * 100).toFixed(1);
+        const pNohPct = (rr.p_nohelmet * 100).toFixed(1);
+        const ttaDetail = rr.p_nohelmet_flip !== null
+          ? `TTA P(NoH): gốc ${(rr.p_nohelmet_orig * 100).toFixed(1)}% | lật ${(rr.p_nohelmet_flip * 100).toFixed(1)}%`
+          : `P(NoH) gốc: ${(rr.p_nohelmet_orig * 100).toFixed(1)}%`;
+
+        fusion.innerHTML = `
+          <div class="stage-box-head">
+            <span class="stage-idx">Bước 08 · Phân lớp</span>
+            <div class="stage-name">8. Fusion 480D → MLP</div>
+          </div>
+          <div class="fusion-verdict ${isHel ? 'hel' : 'noh'}">
+            ${isHel ? 'HELMET' : 'NO HELMET'}<br>
+            <span style="font-size:12px; font-weight:600;">Độ tự tin: ${(rr.confidence * 100).toFixed(1)}%</span>
+          </div>
+          <div class="prob-row">
+            <div class="prob-label"><span>P(Helmet)</span><span style="color:var(--green)">${pHelPct}%</span></div>
+            <div class="prob-track"><div class="prob-fill-hel" style="width:${pHelPct}%"></div></div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-label"><span>P(NoHelmet)</span><span style="color:var(--red)">${pNohPct}%</span></div>
+            <div class="prob-track"><div class="prob-fill-noh" style="width:${pNohPct}%"></div></div>
+          </div>
+          <div class="fusion-detail">
+            GAP(192) ⊕ Dome(192) ⊕ HOG(96)<br>
+            ${ttaDetail}<br>
+            Ngưỡng τ(NoH) = ${hc.tau_nohelmet.toFixed(2)}
+          </div>
+        `;
+        strip.append(fusion);
+
+        card.append(strip);
+        container.append(card);
+      }
+    }
+
+    function clearResult() {
+      result = null;
+      $('mRiders').textContent = '--';
+      $('mHelmet').textContent = '--';
+      $('mNoHelmet').textContent = '--';
+      $('mPM').textContent = '--';
+      $('mTime').textContent = '--';
+      $('mTimeSub').textContent = '';
+      $('rows').replaceChildren();
+      $('tradNotice').style.display = 'none';
+      $('cnnStagesSection').style.display = 'none';
+      $('riderPipelines').replaceChildren();
+    }
+
+    $('file').onchange = () => {
+      const token = ++rev;
+      img = null;
+      viewOriginal = false;
+      $('btnViewResult').classList.add('active-toggle');
+      $('btnViewOrig').classList.remove('active-toggle');
+      clearResult();
+      controls();
+
+      const f = $('file').files[0];
+      if (!f) {
+        drawHeroCanvas();
+        return;
+      }
+      if (f.size > 20 * 1024 * 1024) {
+        $('status').textContent = 'Ảnh vượt quá 20 MB';
+        return;
+      }
+      const url = URL.createObjectURL(f);
+      const im = new Image();
+      im.onload = () => {
+        URL.revokeObjectURL(url);
+        if (token !== rev) return;
+        img = im;
+        drawHeroCanvas();
+        $('status').textContent = `${f.name} · ${im.naturalWidth} × ${im.naturalHeight}px`;
+        $('heroSub').textContent = `Ảnh đầu vào: ${f.name} (${im.naturalWidth}×${im.naturalHeight}px) — Nhấn "Bắt đầu phân tích" để chạy pipeline`;
+        log(`Đã tải ảnh: ${f.name} (${im.naturalWidth}×${im.naturalHeight})`);
+        controls();
+      };
+      im.onerror = () => {
+        URL.revokeObjectURL(url);
+        $('status').textContent = 'Không đọc được file ảnh';
+      };
+      im.src = url;
+    };
+
+    async function runAnalysis() {
+      if (!img || busy) return;
+      busy = true;
+      viewOriginal = false;
+      $('btnViewResult').classList.add('active-toggle');
+      $('btnViewOrig').classList.remove('active-toggle');
+      clearResult();
+      drawHeroCanvas();
+      controls();
+
+      const modeLabel = currentMode === 'cnn' ? 'CNN (VGG16_BN Hệ thống)' : 'Truyền thống (SVM)';
+      $('status').textContent = `Đang phân tích bằng nhánh ${modeLabel}...`;
+      log(`Bắt đầu phân tích [mode=${currentMode}]`);
+
+      try {
+        const fd = new FormData();
+        fd.append('file', $('file').files[0]);
+        fd.append('mode', currentMode);
+
+        for (const k in paramDefs) {
+          if (paramDefs[k].cnnOnly && currentMode !== 'cnn') continue;
+          const el = $(k);
+          if (!el.checkValidity() || el.value === '') {
+            throw Error('Tham số không hợp lệ: ' + paramDefs[k].label);
+          }
+          fd.append(k, el.value);
+        }
+
+        const res = await fetch('/detect', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          throw Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+        }
+        if (data.width !== img.naturalWidth || data.height !== img.naturalHeight) {
+          throw Error('Kích thước ảnh trả về từ backend không khớp ảnh gốc');
+        }
+
+        result = data;
+        drawHeroCanvas();
+
+        $('mRiders').textContent = data.counts.riders;
+        $('mHelmet').textContent = data.counts.helmet !== null && data.counts.helmet !== undefined ? data.counts.helmet : '--';
+        $('mNoHelmet').textContent = data.counts.no_helmet !== null && data.counts.no_helmet !== undefined ? data.counts.no_helmet : '--';
+        $('mPM').textContent = `${data.counts.persons} / ${data.counts.motorcycles}`;
+        $('mTime').textContent = data.duration_ms;
+        if (data.stage_timings_ms) {
+          $('mTimeSub').textContent = `YOLO: ${data.stage_timings_ms.yolo_detect_ms}ms · Phân loại: ${data.stage_timings_ms.classifier_ms}ms`;
+        }
+
+        const hc = data.helmet_classification;
+        if (hc && hc.mode === 'traditional' && !hc.available) {
+          $('tradNotice').textContent = hc.message;
+          $('tradNotice').style.display = 'block';
+        }
+
+        renderCNNStageCards(hc);
+
+        // Bảng chi tiết
+        for (const r of data.riders) {
+          const tr = $('rows').insertRow();
+          tr.insertCell().textContent = r.id;
+          tr.insertCell().textContent = r.motorcycle_id;
+          tr.insertCell().textContent = r.confidence.toFixed(3);
+          tr.insertCell().textContent = r.bbox.map(v => v.toFixed(0)).join(', ');
+          tr.insertCell().textContent = r.pose_tier ? `${r.pose_tier} · ${r.scene}` : '—';
+          tr.insertCell().textContent = r.p_helmet !== undefined
+            ? `${(r.p_helmet * 100).toFixed(1)}% / ${(r.p_nohelmet * 100).toFixed(1)}%`
+            : '—';
+          const verdictCell = tr.insertCell();
+          if (r.helmet_label !== undefined) {
+            const ok = r.helmet_pred_cls === 1;
+            verdictCell.innerHTML = `<b style="color:${ok ? '#22c55e' : '#ff4d4f'}">${ok ? 'Helmet (Đội mũ)' : 'NoHelmet (Không mũ)'} (${(r.helmet_conf * 100).toFixed(1)}%)</b>`;
+          } else {
+            verdictCell.textContent = 'Chưa phân loại';
+          }
+        }
+
+        $('heroSub').textContent =
+          `Hoàn tất phân tích (${modeLabel}) · Phát hiện ${data.counts.riders} người đi xe máy` +
+          (data.counts.helmet !== null ? ` (${data.counts.helmet} đội mũ, ${data.counts.no_helmet} không mũ)` : '');
+        $('status').textContent = 'Đã hoàn thành phân tích';
+        log(`Hoàn tất trong ${data.duration_ms} ms · Riders=${data.counts.riders}`);
+      } catch (e) {
+        $('status').textContent = 'Lỗi: ' + e.message;
+        log('Lỗi: ' + e.message);
+      } finally {
+        busy = false;
+        controls();
+      }
+    }
+
+    $('run').onclick = runAnalysis;
+    $('modeCnn').onclick = () => setMode('cnn');
+    $('modeTrad').onclick = () => setMode('traditional');
+
+    $('btnViewResult').onclick = () => {
+      viewOriginal = false;
+      $('btnViewResult').classList.add('active-toggle');
+      $('btnViewOrig').classList.remove('active-toggle');
+      drawHeroCanvas();
+    };
+    $('btnViewOrig').onclick = () => {
+      viewOriginal = true;
+      $('btnViewOrig').classList.add('active-toggle');
+      $('btnViewResult').classList.remove('active-toggle');
+      drawHeroCanvas();
+    };
+
+    for (const id of ['showR', 'showPose', 'showDef', 'showM', 'showP']) {
+      $(id).onchange = () => { if (img) drawHeroCanvas(); };
+    }
+
+    $('reset').onclick = () => { if (cfg) defaults(); };
+
+    $('download').onclick = () => {
+      if (!img) return;
+      const a = document.createElement('a');
+      a.href = $('heroCanvas').toDataURL('image/png');
+      a.download = `helmet_vision_${currentMode}_result.png`;
+      a.click();
+    };
+
+    init();
+  </script>
+</body>
+</html>
