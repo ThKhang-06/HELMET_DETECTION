@@ -2,7 +2,9 @@ import json
 import os
 import threading
 import time
+import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
 import cv2
 import numpy as np
@@ -17,6 +19,7 @@ from pipeline import hieu_chinh_gamma, loc_doi_tuong
 ROOT = Path(__file__).resolve().parent
 CFG = json.loads((ROOT / "best_detection_config.json").read_text(encoding="utf-8"))
 CNN_WEIGHTS_PATH = ROOT / os.getenv("CNN_WEIGHTS", "VGG16_HELMET_DETECT.pth")
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 app = FastAPI(title="HELMET//VISION")
 app.add_middleware(
@@ -49,47 +52,14 @@ def load_cnn_pipeline() -> HelmetCNNPipeline:
     return cnn_pipeline
 
 
-@app.get("/health")
-def health():
-    return {
-        "status": "ok",
-        "model": CFG["model"],
-        "model_loaded": model is not None,
-        "cnn_weights_present": CNN_WEIGHTS_PATH.exists(),
-        "cnn_loaded": cnn_pipeline is not None,
-        "traditional_available": trad_pipeline.is_available(),
-    }
-
-
-@app.get("/config")
-def config():
-    cnn_meta = None
-    if CNN_WEIGHTS_PATH.exists():
-        try:
-            with lock:
-                cnn_meta = load_cnn_pipeline().get_metadata()
-        except Exception as e:
-            cnn_meta = {"error": str(e)}
-    return {
-        **CFG,
-        "tau_nohelmet": cnn_meta.get("best_th_nohelmet", 0.38) if isinstance(cnn_meta, dict) else 0.38,
-        "classifiers": {
-            "cnn": cnn_meta,
-            "traditional": trad_pipeline.get_metadata(),
-        },
-    }
-
-
-@app.post("/detect")
-def detect(
-    file: UploadFile = File(...),
-    mode: str = Form("cnn"),
-    conf_nguoi: float | None = Form(None),
-    conf_xe: float | None = Form(None),
-    nguong_ngang: float | None = Form(None),
-    nguong_doc: float | None = Form(None),
-    tau_nohelmet: float | None = Form(None),
-):
+def _validate_params(
+    mode: str,
+    conf_nguoi: float | None,
+    conf_xe: float | None,
+    nguong_ngang: float | None,
+    nguong_doc: float | None,
+    tau_nohelmet: float | None,
+) -> tuple[str, dict]:
     mode = (mode or "cnn").strip().lower()
     if mode not in ("cnn", "traditional", "none"):
         raise HTTPException(422, f"Chế độ mô hình không hợp lệ: {mode}")
@@ -109,8 +79,11 @@ def detect(
     if tau_nohelmet is not None and not (0.05 <= tau_nohelmet <= 0.95):
         raise HTTPException(422, "Ngưỡng tau_nohelmet phải nằm trong đoạn [0.05, 0.95]")
 
-    raw = file.file.read(20 * 1024 * 1024 + 1)
-    if len(raw) > 20 * 1024 * 1024:
+    return mode, cfg
+
+
+def _run_detection_on_bytes(raw: bytes, mode: str, cfg: dict, tau_nohelmet: float | None) -> dict:
+    if len(raw) > MAX_IMAGE_BYTES:
         raise HTTPException(413, "Ảnh vượt quá 20 MB")
     if not raw:
         raise HTTPException(400, "Ảnh rỗng")
@@ -154,7 +127,6 @@ def detect(
     except Exception as e:
         raise HTTPException(500, "Lỗi xử lý mô hình: " + str(e)) from e
 
-    # Gắn thông tin phân loại mũ trực tiếp vào từng rider để vẽ tổng quan & bảng
     if helmet_cls and helmet_cls.get("available"):
         by_id = {rr["rider_id"]: rr for rr in helmet_cls.get("riders", [])}
         for r in riders:
@@ -195,6 +167,80 @@ def detect(
         "config": cfg,
         "helmet_classification": helmet_cls,
     }
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "model": CFG["model"],
+        "model_loaded": model is not None,
+        "cnn_weights_present": CNN_WEIGHTS_PATH.exists(),
+        "cnn_loaded": cnn_pipeline is not None,
+        "traditional_available": trad_pipeline.is_available(),
+    }
+
+
+@app.get("/config")
+def config():
+    cnn_meta = None
+    if CNN_WEIGHTS_PATH.exists():
+        try:
+            with lock:
+                cnn_meta = load_cnn_pipeline().get_metadata()
+        except Exception as e:
+            cnn_meta = {"error": str(e)}
+    return {
+        **CFG,
+        "tau_nohelmet": cnn_meta.get("best_th_nohelmet", 0.38) if isinstance(cnn_meta, dict) else 0.38,
+        "classifiers": {
+            "cnn": cnn_meta,
+            "traditional": trad_pipeline.get_metadata(),
+        },
+    }
+
+
+@app.post("/detect")
+def detect(
+    file: UploadFile = File(...),
+    mode: str = Form("cnn"),
+    conf_nguoi: float | None = Form(None),
+    conf_xe: float | None = Form(None),
+    nguong_ngang: float | None = Form(None),
+    nguong_doc: float | None = Form(None),
+    tau_nohelmet: float | None = Form(None),
+):
+    mode, cfg = _validate_params(mode, conf_nguoi, conf_xe, nguong_ngang, nguong_doc, tau_nohelmet)
+    raw = file.file.read(MAX_IMAGE_BYTES + 1)
+    return _run_detection_on_bytes(raw, mode, cfg, tau_nohelmet)
+
+
+@app.post("/detect-url")
+def detect_url(
+    url: str = Form(...),
+    mode: str = Form("cnn"),
+    conf_nguoi: float | None = Form(None),
+    conf_xe: float | None = Form(None),
+    nguong_ngang: float | None = Form(None),
+    nguong_doc: float | None = Form(None),
+    tau_nohelmet: float | None = Form(None),
+):
+    mode, cfg = _validate_params(mode, conf_nguoi, conf_xe, nguong_ngang, nguong_doc, tau_nohelmet)
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(422, "URL ảnh phải bắt đầu bằng http:// hoặc https://")
+
+    req = urllib.request.Request(
+        url.strip(),
+        headers={"User-Agent": "Mozilla/5.0 (HelmetVision/1.0)"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read(MAX_IMAGE_BYTES + 1)
+    except Exception as e:
+        raise HTTPException(400, f"Không tải được ảnh từ URL: {e}") from e
+
+    return _run_detection_on_bytes(raw, mode, cfg, tau_nohelmet)
 
 
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")

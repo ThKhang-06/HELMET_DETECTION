@@ -91,6 +91,160 @@
       top: 0;
       z-index: 40;
     }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Page View Tabs (Single vs Batch Test) */
+    .page-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+    .page-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      white-space: nowrap;
+    }
+    .page-tab.active {
+      background: var(--surface-2);
+      color: #5eead4;
+    }
+
+    /* Batch Test Workspace */
+    .batch-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .batch-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .url-box {
+      width: 100%;
+      min-height: 78px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 10px 14px;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      resize: vertical;
+    }
+    .url-box:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .progress-track {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--action);
+      transition: width 220ms var(--ease);
+    }
+
+    /* GT Metrics & Confusion Matrix */
+    .eval-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+    }
+    .cm-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 18px 20px;
+    }
+    .cm-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+    }
+    .cm-table th, .cm-table td {
+      border: 1px solid var(--line);
+      padding: 10px;
+      text-align: center;
+    }
+    .cm-table th {
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--bg);
+    }
+    .cm-ok { background: var(--green-soft); color: var(--green); font-weight: 700; }
+    .cm-err { background: var(--red-soft); color: var(--red); font-weight: 700; }
+
+    /* Batch Result Table */
+    .batch-table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+    }
+    .batch-table-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .batch-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .batch-table th, .batch-table td {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    .batch-table th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(7, 11, 18, 0.5);
+    }
+    .batch-table tr.clickable:hover {
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+    @media (max-width: 900px) {
+      .eval-grid { grid-template-columns: 1fr; }
+    }
     .topbar-inner {
       height: 100%;
       display: flex;
@@ -700,7 +854,11 @@
         <button type="button" class="mode-btn" id="modeTrad" role="tab" aria-selected="false">Truyền thống · SVM</button>
       </div>
 
-      <div style="display:flex; gap:10px;">
+      <div class="topbar-right">
+        <div class="page-tabs">
+          <button type="button" class="page-tab active" id="tabSingle">1 Ảnh</button>
+          <button type="button" class="page-tab" id="tabBatch">Tập Test</button>
+        </div>
         <button type="button" class="btn btn-ghost" id="btnSettings">Thông số</button>
         <button type="button" class="btn btn-ghost" id="download" disabled>Lưu ảnh</button>
       </div>
@@ -715,7 +873,7 @@
     </div>
   </div>
 
-  <main class="wrap">
+  <main class="wrap" id="singleView">
     <!-- Upload & Run Controls -->
     <section class="control-strip enter-1">
       <div class="file-Controls">
@@ -806,6 +964,137 @@
     </section>
   </main>
 
+  <!-- Batch / Dataset Test View -->
+  <main class="wrap" id="batchView" hidden>
+    <section class="batch-panel enter-1">
+      <div class="section-head" style="margin-bottom:0;">
+        <h2>Kiểm thử hàng loạt trên tập Test (AI City Track 5)</h2>
+        <span class="file-meta" id="batchQueueInfo">Chưa có dữ liệu</span>
+      </div>
+
+      <div class="batch-actions">
+        <label class="btn btn-ghost file-label">
+          Chọn nhiều ảnh
+          <input id="batchFiles" type="file" multiple accept="image/png,image/jpeg,image/webp">
+        </label>
+        <label class="btn btn-ghost file-label">
+          Chọn cả thư mục
+          <input id="batchFolder" type="file" webkitdirectory directory multiple>
+        </label>
+        <label class="btn btn-ghost file-label">
+          Thêm nhãn .txt (nếu có)
+          <input id="batchLabels" type="file" multiple accept=".txt">
+        </label>
+        <button type="button" class="btn btn-primary" id="btnRunBatch" disabled>Chạy kiểm thử</button>
+        <button type="button" class="btn btn-ghost" id="btnStopBatch" hidden>Dừng</button>
+      </div>
+
+      <textarea class="url-box" id="batchUrls" placeholder="Hoặc dán trực tiếp link ảnh từ Internet (mỗi dòng 1 URL http:// hoặc https://)..."></textarea>
+
+      <div class="progress-wrap" id="batchProgressWrap" hidden>
+        <div style="display:flex; justify-content:space-between; font-size:13.5px; color:var(--muted);">
+          <span id="batchProgressText">Đang chuẩn bị...</span>
+          <span id="batchProgressPct" style="font-family:var(--font-mono);">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="batchProgressFill"></div></div>
+      </div>
+    </section>
+
+    <!-- Batch Summary Metrics -->
+    <section class="stats-grid" id="batchStats" hidden>
+      <div class="stat-card">
+        <div class="stat-label">Ảnh đã chạy</div>
+        <div class="stat-value" id="bImgs">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Đội mũ (Helmet)</div>
+        <div class="stat-value green" id="bHel">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Không mũ (NoHelmet)</div>
+        <div class="stat-value red" id="bNoh">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tốc độ trung bình</div>
+        <div class="stat-value" id="bAvgMs">--</div>
+      </div>
+    </section>
+
+    <!-- Ground-Truth Metrics & Confusion Matrix (Only shown when .txt labels matched) -->
+    <section class="eval-grid" id="batchEvalSection" hidden>
+      <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="stat-card">
+          <div class="stat-label">Accuracy (so với nhãn)</div>
+          <div class="stat-value" id="bAcc">--</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Macro F1</div>
+          <div class="stat-value" id="bF1">--</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">NoHelmet Precision</div>
+          <div class="stat-value" id="bPrecNoh">--</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">NoHelmet Recall</div>
+          <div class="stat-value" id="bRecNoh">--</div>
+        </div>
+      </div>
+
+      <div class="cm-card">
+        <div class="stat-label" id="bMatchCount">Ma trận nhầm lẫn (IoU ≥ 0.40)</div>
+        <table class="cm-table">
+          <thead>
+            <tr>
+              <th>Thực tế \ Dự đoán</th>
+              <th>Helmet</th>
+              <th>NoHelmet</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Helmet</th>
+              <td class="cm-ok" id="cmHH">0</td>
+              <td class="cm-err" id="cmHN">0</td>
+            </tr>
+            <tr>
+              <th>NoHelmet</th>
+              <td class="cm-err" id="cmNH">0</td>
+              <td class="cm-ok" id="cmNN">0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Batch Results Table -->
+    <section class="batch-table-wrap" id="batchTableSection" hidden>
+      <div class="batch-table-head">
+        <div class="view-tabs">
+          <button type="button" class="view-tab active" data-bfilter="all">Tất cả</button>
+          <button type="button" class="view-tab" data-bfilter="nohelmet">Có NoHelmet</button>
+          <button type="button" class="view-tab" data-bfilter="error" id="btnFilterErr" hidden>Dự đoán sai</button>
+        </div>
+        <span class="file-meta">Nhấn vào một dòng để xem ảnh kết quả</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="batch-table">
+          <thead>
+            <tr>
+              <th>Tên ảnh / URL</th>
+              <th>Rider</th>
+              <th>Helmet</th>
+              <th>NoHelmet</th>
+              <th>Khớp nhãn</th>
+              <th>Thời gian</th>
+            </tr>
+          </thead>
+          <tbody id="batchRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
   <!-- Lightbox -->
   <div class="lightbox" id="lightbox">
     <div class="lightbox-card" onclick="event.stopPropagation()">
@@ -858,18 +1147,19 @@
     }
 
     function setMode(m) {
-      if (busy || currentMode === m) return;
+      if (busy || batchBusy || currentMode === m) return;
       currentMode = m;
       updateModeUI();
-      if (img && ready) runAnalysis();
+      if (activePage === 'single' && img && ready) runAnalysis();
     }
 
     function controls() {
-      $('run').disabled = !ready || !img || busy;
+      $('run').disabled = !ready || !img || busy || batchBusy;
       $('download').disabled = !img || busy;
       $('file').disabled = busy;
-      $('modeCnn').disabled = busy;
-      $('modeTrad').disabled = busy;
+      $('modeCnn').disabled = busy || batchBusy;
+      $('modeTrad').disabled = busy || batchBusy;
+      updateBatchButton();
     }
 
     function defaults() {
@@ -1240,6 +1530,367 @@
       a.href = $('heroCanvas').toDataURL('image/png');
       a.download = `helmet_vision_${currentMode}.png`;
       a.click();
+    };
+
+    // =========================================================================
+    // TAB SWITCHING & BATCH / DATASET TEST LOGIC
+    // =========================================================================
+    let activePage = 'single';
+    let batchBusy = false;
+    let batchAbort = false;
+    let batchImageFiles = [];
+    let batchLabelMap = new Map(); // stem -> File
+    let batchResults = [];
+    let batchFilter = 'all';
+
+    function switchPage(page) {
+      activePage = page;
+      $('singleView').hidden = page !== 'single';
+      $('batchView').hidden = page !== 'batch';
+      $('tabSingle').classList.toggle('active', page === 'single');
+      $('tabBatch').classList.toggle('active', page === 'batch');
+      $('download').hidden = page !== 'single';
+    }
+    $('tabSingle').onclick = () => switchPage('single');
+    $('tabBatch').onclick = () => switchPage('batch');
+
+    function getStem(filename) {
+      const base = filename.split('/').pop().split('\\').pop();
+      const dot = base.lastIndexOf('.');
+      return dot > 0 ? base.slice(0, dot) : base;
+    }
+
+    function getBatchUrls() {
+      return $('batchUrls').value
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(s => s.startsWith('http://') || s.startsWith('https://'));
+    }
+
+    function updateBatchButton() {
+      const nFiles = batchImageFiles.length;
+      const nUrls = getBatchUrls().length;
+      const nLbls = batchLabelMap.size;
+      const total = nFiles + nUrls;
+      $('btnRunBatch').disabled = !ready || batchBusy || total === 0;
+      const parts = [];
+      if (nFiles) parts.push(`${nFiles} ảnh`);
+      if (nUrls) parts.push(`${nUrls} URL`);
+      if (nLbls) parts.push(`${nLbls} file nhãn .txt`);
+      $('batchQueueInfo').textContent = parts.length ? parts.join(' · ') : 'Chưa có dữ liệu';
+    }
+
+    function ingestBatchFileList(fileList) {
+      const imgs = [];
+      for (const f of fileList) {
+        const lower = f.name.toLowerCase();
+        if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp')) {
+          imgs.push(f);
+        } else if (lower.endsWith('.txt')) {
+          batchLabelMap.set(getStem(f.name), f);
+        }
+      }
+      if (imgs.length) batchImageFiles = imgs;
+      updateBatchButton();
+    }
+
+    $('batchFiles').onchange = () => ingestBatchFileList($('batchFiles').files);
+    $('batchFolder').onchange = () => {
+      batchLabelMap.clear();
+      ingestBatchFileList($('batchFolder').files);
+    };
+    $('batchLabels').onchange = () => {
+      for (const f of $('batchLabels').files) {
+        if (f.name.toLowerCase().endsWith('.txt')) {
+          batchLabelMap.set(getStem(f.name), f);
+        }
+      }
+      updateBatchButton();
+    };
+    $('batchUrls').oninput = updateBatchButton;
+
+    // Parse AI City Track 5 YOLO labels: 0=motorbike (skip), {1,3,5,7}=Helmet(1), {2,4,6,8}=NoHelmet(0)
+    function parseTrack5Labels(text, w, h) {
+      const HELMET_IDS = new Set([1, 3, 5, 7]);
+      const NOHELMET_IDS = new Set([2, 4, 6, 8]);
+      const gts = [];
+      for (const line of text.split(/\r?\n/)) {
+        const p = line.trim().split(/\s+/);
+        if (p.length < 5) continue;
+        const cid = parseInt(p[0], 10);
+        if (!HELMET_IDS.has(cid) && !NOHELMET_IDS.has(cid)) continue;
+        const xc = parseFloat(p[1]) * w;
+        const yc = parseFloat(p[2]) * h;
+        const bw = parseFloat(p[3]) * w;
+        const bh = parseFloat(p[4]) * h;
+        gts.push({
+          gt_cls: HELMET_IDS.has(cid) ? 1 : 0,
+          bbox: [xc - bw / 2, yc - bh / 2, xc + bw / 2, yc + bh / 2]
+        });
+      }
+      return gts;
+    }
+
+    function computeIoU(a, b) {
+      const ix1 = Math.max(a[0], b[0]), iy1 = Math.max(a[1], b[1]);
+      const ix2 = Math.min(a[2], b[2]), iy2 = Math.min(a[3], b[3]);
+      const iw = Math.max(0, ix2 - ix1), ih = Math.max(0, iy2 - iy1);
+      const inter = iw * ih;
+      if (inter <= 0) return 0;
+      const areaA = Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+      const areaB = Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+      return inter / (areaA + areaB - inter + 1e-6);
+    }
+
+    async function renderAnnotatedDataUrl(imgSrc, data, gts) {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          const cv = document.createElement('canvas');
+          cv.width = im.naturalWidth;
+          cv.height = im.naturalHeight;
+          const ctx = cv.getContext('2d');
+          ctx.drawImage(im, 0, 0);
+          const fs = Math.max(14, Math.round(im.naturalWidth / 85));
+          const lw = Math.max(2, Math.round(fs / 6.5));
+          ctx.font = `600 ${fs}px 'JetBrains Mono', monospace`;
+          for (const r of (data.riders || [])) {
+            const [x1, y1, x2, y2] = r.bbox;
+            const isHel = r.helmet_pred_cls === 1;
+            const col = r.helmet_label === undefined ? '#2dd4bf' : (isHel ? '#22c55e' : '#ef4444');
+            const lbl = r.helmet_label === undefined ? `${r.id}` : `${r.helmet_label} ${(r.helmet_conf * 100).toFixed(0)}%`;
+            ctx.lineWidth = lw;
+            ctx.strokeStyle = col;
+            ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+            const tw = ctx.measureText(lbl).width + 14;
+            const th = fs + 10;
+            const ty = Math.max(th, y1);
+            ctx.fillStyle = col;
+            ctx.fillRect(x1, ty - th, tw, th);
+            ctx.fillStyle = '#070a0d';
+            ctx.fillText(lbl, x1 + 7, ty - 7);
+          }
+          if (gts && gts.length) {
+            ctx.save();
+            ctx.setLineDash([6, 4]);
+            ctx.lineWidth = Math.max(1.5, lw - 1);
+            ctx.strokeStyle = '#facc15';
+            for (const g of gts) {
+              const [x1, y1, x2, y2] = g.bbox;
+              ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+            }
+            ctx.restore();
+          }
+          resolve(cv.toDataURL('image/jpeg', 0.9));
+        };
+        im.onerror = () => resolve('');
+        im.src = imgSrc;
+      });
+    }
+
+    function renderBatchTable() {
+      const tbody = $('batchRows');
+      tbody.replaceChildren();
+      const filtered = batchResults.filter(row => {
+        if (batchFilter === 'nohelmet') return row.nohelmet > 0;
+        if (batchFilter === 'error') return row.errors > 0;
+        return true;
+      });
+
+      for (const row of filtered) {
+        const tr = tbody.insertRow();
+        tr.className = 'clickable';
+        tr.insertCell().textContent = row.name;
+        tr.insertCell().textContent = row.riders;
+        const cHel = tr.insertCell();
+        cHel.innerHTML = `<span style="color:var(--green);font-weight:600">${row.helmet ?? '--'}</span>`;
+        const cNoh = tr.insertCell();
+        cNoh.innerHTML = `<span style="color:var(--red);font-weight:600">${row.nohelmet ?? '--'}</span>`;
+        const cGt = tr.insertCell();
+        if (row.matched > 0) {
+          cGt.innerHTML = row.errors > 0
+            ? `<span style="color:var(--red);font-weight:600">Sai ${row.errors}/${row.matched}</span>`
+            : `<span style="color:var(--green);font-weight:600">Đúng ${row.matched}/${row.matched}</span>`;
+        } else {
+          cGt.textContent = '—';
+        }
+        tr.insertCell().textContent = `${Math.round(row.ms)} ms`;
+        tr.onclick = () => {
+          if (row.previewUrl) openLightbox(row.previewUrl, `${row.name} — Helmet: ${row.helmet ?? 0} | NoHelmet: ${row.nohelmet ?? 0}`);
+        };
+      }
+    }
+
+    document.querySelectorAll('[data-bfilter]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-bfilter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        batchFilter = btn.dataset.bfilter;
+        renderBatchTable();
+      };
+    });
+
+    $('btnStopBatch').onclick = () => {
+      batchAbort = true;
+      $('btnStopBatch').disabled = true;
+    };
+
+    $('btnRunBatch').onclick = async () => {
+      const urls = getBatchUrls();
+      const tasks = [
+        ...batchImageFiles.map(f => ({ type: 'file', name: f.name, file: f })),
+        ...urls.map(u => ({ type: 'url', name: u, url: u }))
+      ];
+      if (!tasks.length || batchBusy) return;
+
+      batchBusy = true;
+      batchAbort = false;
+      batchResults = [];
+      controls();
+      $('btnRunBatch').hidden = true;
+      $('btnStopBatch').hidden = false;
+      $('btnStopBatch').disabled = false;
+      $('batchProgressWrap').hidden = false;
+      $('batchStats').hidden = false;
+      $('batchTableSection').hidden = false;
+      $('batchEvalSection').hidden = true;
+      $('btnFilterErr').hidden = true;
+
+      let totalHel = 0, totalNoh = 0, totalMs = 0;
+      let cmHH = 0, cmHN = 0, cmNH = 0, cmNN = 0;
+
+      for (let i = 0; i < tasks.length; i++) {
+        if (batchAbort) break;
+        const t = tasks[i];
+        $('batchProgressText').textContent = `Đang xử lý (${i + 1}/${tasks.length}): ${t.name}`;
+        const pct = Math.round(((i) / tasks.length) * 100);
+        $('batchProgressFill').style.width = pct + '%';
+        $('batchProgressPct').textContent = pct + '%';
+
+        try {
+          const fd = new FormData();
+          fd.append('mode', currentMode);
+          for (const k in paramDefs) {
+            if (paramDefs[k].cnnOnly && currentMode !== 'cnn') continue;
+            const el = $(k);
+            if (el && el.value !== '') fd.append(k, el.value);
+          }
+
+          let res;
+          let imgPreviewSrc = '';
+          if (t.type === 'file') {
+            fd.append('file', t.file);
+            res = await fetch('/detect', { method: 'POST', body: fd });
+            imgPreviewSrc = URL.createObjectURL(t.file);
+          } else {
+            fd.append('url', t.url);
+            res = await fetch('/detect-url', { method: 'POST', body: fd });
+            imgPreviewSrc = t.url;
+          }
+
+          const data = await res.json();
+          if (!res.ok) throw Error(data.detail || 'Lỗi API');
+
+          const hel = data.counts.helmet ?? 0;
+          const noh = data.counts.no_helmet ?? 0;
+          totalHel += hel;
+          totalNoh += noh;
+          totalMs += data.duration_ms;
+
+          // Match Ground Truth if .txt label exists
+          let gts = [];
+          let matched = 0, errors = 0;
+          const lblFile = batchLabelMap.get(getStem(t.name));
+          if (lblFile && data.riders && data.riders.length) {
+            const lblText = await lblFile.text();
+            gts = parseTrack5Labels(lblText, data.width, data.height);
+            const usedGt = new Set();
+            for (const r of data.riders) {
+              if (r.helmet_pred_cls === undefined) continue;
+              let bestIoU = 0, bestIdx = -1;
+              for (let gi = 0; gi < gts.length; gi++) {
+                if (usedGt.has(gi)) continue;
+                const iou = computeIoU(r.bbox, gts[gi].bbox);
+                if (iou > bestIoU) { bestIoU = iou; bestIdx = gi; }
+              }
+              if (bestIdx >= 0 && bestIoU >= 0.40) {
+                usedGt.add(bestIdx);
+                matched++;
+                const gt = gts[bestIdx].gt_cls;
+                const pr = r.helmet_pred_cls;
+                if (gt === 1 && pr === 1) cmHH++;
+                else if (gt === 1 && pr === 0) { cmHN++; errors++; }
+                else if (gt === 0 && pr === 1) { cmNH++; errors++; }
+                else if (gt === 0 && pr === 0) cmNN++;
+              }
+            }
+          }
+
+          const previewUrl = await renderAnnotatedDataUrl(imgPreviewSrc, data, gts);
+          if (t.type === 'file' && imgPreviewSrc) URL.revokeObjectURL(imgPreviewSrc);
+
+          batchResults.push({
+            name: t.name,
+            riders: data.counts.riders,
+            helmet: data.counts.helmet,
+            nohelmet: data.counts.no_helmet,
+            matched,
+            errors,
+            ms: data.duration_ms,
+            previewUrl
+          });
+        } catch (err) {
+          batchResults.push({
+            name: `${t.name} (Lỗi: ${err.message})`,
+            riders: 0, helmet: 0, nohelmet: 0, matched: 0, errors: 0, ms: 0, previewUrl: ''
+          });
+        }
+
+        // Update live stats
+        const doneCount = batchResults.length;
+        $('bImgs').textContent = doneCount;
+        $('bHel').textContent = totalHel;
+        $('bNoh').textContent = totalNoh;
+        $('bAvgMs').textContent = doneCount ? `${Math.round(totalMs / doneCount)} ms` : '--';
+
+        const totalMatched = cmHH + cmHN + cmNH + cmNN;
+        if (totalMatched > 0) {
+          $('batchEvalSection').hidden = false;
+          $('btnFilterErr').hidden = false;
+          const acc = (cmHH + cmNN) / totalMatched;
+          const precNoh = cmNN / Math.max(1, cmNN + cmHN);
+          const recNoh = cmNN / Math.max(1, cmNN + cmNH);
+          const f1Noh = (2 * precNoh * recNoh) / Math.max(1e-6, precNoh + recNoh);
+          const precHel = cmHH / Math.max(1, cmHH + cmNH);
+          const recHel = cmHH / Math.max(1, cmHH + cmHN);
+          const f1Hel = (2 * precHel * recHel) / Math.max(1e-6, precHel + recHel);
+          const macroF1 = 0.5 * (f1Noh + f1Hel);
+
+          $('bAcc').textContent = (acc * 100).toFixed(1) + '%';
+          $('bF1').textContent = (macroF1 * 100).toFixed(1) + '%';
+          $('bPrecNoh').textContent = (precNoh * 100).toFixed(1) + '%';
+          $('bRecNoh').textContent = (recNoh * 100).toFixed(1) + '%';
+          $('bMatchCount').textContent = `Ma trận nhầm lẫn (${totalMatched} rider khớp nhãn IoU ≥ 0.40)`;
+          $('cmHH').textContent = cmHH;
+          $('cmHN').textContent = cmHN;
+          $('cmNH').textContent = cmNH;
+          $('cmNN').textContent = cmNN;
+        }
+
+        renderBatchTable();
+      }
+
+      $('batchProgressFill').style.width = '100%';
+      $('batchProgressPct').textContent = '100%';
+      $('batchProgressText').textContent = batchAbort
+        ? `Đã dừng (${batchResults.length}/${tasks.length} ảnh)`
+        : `Hoàn tất ${batchResults.length} ảnh`;
+
+      batchBusy = false;
+      $('btnRunBatch').hidden = false;
+      $('btnStopBatch').hidden = true;
+      controls();
     };
 
     init();
