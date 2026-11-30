@@ -1450,7 +1450,9 @@
           if (r.helmet_label !== undefined) {
             const isHel = r.helmet_pred_cls === 1;
             color = isHel ? '#22c55e' : '#fb7185';
-            label = `${r.helmet_label} ${(r.helmet_conf * 100).toFixed(0)}%`;
+            label = r.helmet_conf !== null && r.helmet_conf !== undefined
+              ? `${r.helmet_label} ${(r.helmet_conf * 100).toFixed(0)}%`
+              : `${r.helmet_label}`;
           }
           drawLabeledBox(r.bbox, color, label);
 
@@ -1926,7 +1928,9 @@
             const color = r.helmet_label === undefined ? '#2dd4bf' : (isHel ? '#22c55e' : '#fb7185');
             const text = r.helmet_label === undefined
               ? `${r.id}`
-              : `${r.helmet_label} ${(r.helmet_conf * 100).toFixed(0)}%`;
+              : (r.helmet_conf !== null && r.helmet_conf !== undefined
+                  ? `${r.helmet_label} ${(r.helmet_conf * 100).toFixed(0)}%`
+                  : `${r.helmet_label}`);
             return { bbox: r.bbox, color, text };
           });
 
