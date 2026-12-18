@@ -5,3 +5,25 @@ __pycache__/
 .agents/
 .taste-skill/
 .cache_test_subset/
+
+# Local configuration and editor files
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.codex/
+Thumbs.db
+
+# Notebook caches and generated artifacts
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+data/
+datasets/
+runs/
+outputs/
+*.zip
+*.pth
+*.pt
+*.joblib

@@ -22,7 +22,7 @@ from pipeline import hieu_chinh_gamma, loc_doi_tuong
 
 ROOT = Path(__file__).resolve().parent
 CFG = json.loads((ROOT / "best_detection_config.json").read_text(encoding="utf-8"))
-CNN_WEIGHTS_PATH = ROOT / os.getenv("CNN_WEIGHTS", "VGG16_HELMET_DETECT.pth")
+CNN_WEIGHTS_PATH = ROOT / os.getenv("CNN_WEIGHTS", "FINAL_MODEL.pth")
 CACHE_DIR = ROOT / ".cache_test_subset"
 DEFAULT_DRIVE_URL = "https://drive.google.com/file/d/1radJiYtcg5xtd2dlydRVnB1U8ddwsMYR/view?usp=sharing"
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
@@ -333,7 +333,7 @@ def config():
     return {
         **CFG,
         "default_drive_url": DEFAULT_DRIVE_URL,
-        "tau_nohelmet": cnn_meta.get("best_th_nohelmet", 0.38) if isinstance(cnn_meta, dict) else 0.38,
+        "tau_nohelmet": cnn_meta.get("best_th_nohelmet", 0.45) if isinstance(cnn_meta, dict) else 0.45,
         "classifiers": {
             "cnn": cnn_meta,
             "traditional": trad_pipeline.get_metadata(),

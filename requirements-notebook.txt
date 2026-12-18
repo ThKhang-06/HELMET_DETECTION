@@ -1,0 +1,7 @@
+# Notebook analysis tools, in addition to the API/inference dependencies.
+-r requirements.txt
+jupyterlab
+matplotlib
+pandas
+seaborn
+tqdm

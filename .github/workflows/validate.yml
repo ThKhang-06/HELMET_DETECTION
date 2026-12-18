@@ -1,0 +1,32 @@
+name: Validate source and notebook
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python source
+        run: python -m compileall -q main.py helmet_cnn.py helmet_traditional.py pipeline.py tests
+      - name: Validate notebook structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          notebook = json.loads(Path('FINAL_MODEL.ipynb').read_text(encoding='utf-8'))
+          assert notebook['nbformat'] == 4
+          assert any('torch.save' in ''.join(c.get('source', [])) for c in notebook['cells'])
+          for name in ('training-curves.png', 'test-evaluation.png'):
+              assert (Path('docs/assets') / name).is_file()
+          print('Notebook and documentation assets validated.')
+          PY
+      - name: Install CPU model test dependencies
+        run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Check notebook and inference compatibility
+        run: python -m unittest discover -s tests -v
